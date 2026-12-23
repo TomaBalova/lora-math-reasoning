@@ -23,6 +23,21 @@
 
 
 ## Структура репозитория
-
-
+```
+lora-math-reasoning/
+├── README.md                  
+├── .gitignore
+├── requirements.txt           
+├── configs/
+│   └── lora_qwen3_4b.yaml
+├── notebooks/
+│   ├── 01_data_exploration.ipynb
+│   ├── 02_lora_anatomy.ipynb
+│   └── 03_train_and_eval.ipynb
+├── src/
+│   ├── data_prep.py
+│   ├── train_lora.py
+│   └── evaluate.py
+└── data/            
+```
 ## Выводы

@@ -1,0 +1,36 @@
+# Конфигурация LoRA-файнтюна Qwen3-4B-Instruct-2507
+# Выбрана по итогам эксперимента.
+# Источник метрик: data/experiment_log.jsonl (r8_a16, r16_a32, r64_a128)
+
+model: Qwen/Qwen3-4B-Instruct-2507
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: bfloat16
+
+lora:
+  r: 16
+  lora_alpha: 32          # scale = alpha / r = 2.0
+  lora_dropout: 0.05
+  target_modules: [q_proj, v_proj]
+  bias: none
+  task_type: CAUSAL_LM
+
+training:
+  dataset: meta-math/MetaMathQA
+  samples: 500
+  epochs: 1
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4   # эффективный batch = 16
+  learning_rate: 2.0e-4
+  bf16: true
+  seed: 42
+
+selection_rationale: >
+  Три прогона (r=8/16/64, alpha = 2r, 500 примеров, 1 эпоха) показали:
+  время и VRAM практически не зависят от rank (137-142 с, 9.49-9.65 GB);
+  train_loss падает монотонно с rank (0.755 / 0.647 / 0.512), но преимущество
+  r=64 измерено только на train-выборке и не валидировано на holdout.
+  Выбран r=16/alpha=32: компактный адаптер (~12 MB), нет непроверенной платы за ёмкость r=64.
