@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import torch
-from datasets import load_dataset
+from datasets import load_from_disk
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from transformers import (
     AutoModelForCausalLM,
@@ -15,8 +15,9 @@ from transformers import (
 )
 from trl import SFTTrainer
 
+from config import MODEL_NAME
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MODEL_NAME = "Qwen/Qwen3-4B-Instruct-2507"
 
 def to_chat_format(data):
     return {
@@ -27,12 +28,14 @@ def to_chat_format(data):
     }
 
 def parse_args():
-    p = argparse.ArgumentParser(description="Один прогон LoRA на MetaMathQA")
+    p = argparse.ArgumentParser(description="Один прогон LoRA на подготовленном датасете")
     p.add_argument("--rank", type=int, required=True)
     p.add_argument("--alpha", type=int, required=True)
     p.add_argument("--tag", type=str, required=True, help="имя прогона, напр. r16_a32")
-    p.add_argument("--samples", type=int, default=500)
+    p.add_argument("--samples", type=int, default=None)
     p.add_argument("--epochs", type=int, default=1)
+    p.add_argument("--input", type=str, required=True,
+        help="путь к подготовленному train-датасету, напр. data/processed/split/train")
     return p.parse_args()
 
 def main():
@@ -67,7 +70,10 @@ def main():
     model = get_peft_model(model, lora_config)
     model.print_trainable_parameters()
 
-    ds = load_dataset("meta-math/MetaMathQA", split=f"train[:{args.samples}]")
+    ds = load_from_disk(args.input)
+    if args.samples is not None:
+        ds = ds.shuffle(seed=42)
+        ds = ds.select(range(min(args.samples, len(ds))))
 
     ds = ds.map(to_chat_format)
 
@@ -111,6 +117,7 @@ def main():
         "samples": args.samples,
         "epochs": args.epochs,
         "target_modules": ["q_proj", "v_proj"],
+        "train_source": args.input,
         "trainable_params": trainable,
         "trainable_pct": round(100 * trainable / total, 4),
         "train_loss": round(result.metrics["train_loss"], 4),
