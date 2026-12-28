@@ -40,6 +40,8 @@ Eval на golden (1066 задач, жадная генерация, do_sample=Fa
 
 Ресурсы: **9.45 GB** пиковой VRAM (RTX 3090), обучение **~88 минут**.
 
+Обученный адаптер опубликован на HuggingFace: [to-bal-ma/qwen3-4b-math-lora-r16a32](https://huggingface.co/to-bal-ma/qwen3-4b-math-lora-r16a32).
+
 Выводы из цифр:
 - +20.4 п.п. accuracy за одну эпоху и 0.27% обученных параметров.
 - Вырос не только качество ответов, но и следование формату (97.5% извлечений) - важный side-effect SFT для продакшена: ответы можно надёжно парсить.
@@ -68,7 +70,7 @@ python src/run_pipeline.py
 python src/run_pipeline.py --steps train,eval_base,eval_adapter,score
 ```
 
-Требования: NVIDIA GPU с ≥12 GB VRAM, ~2 часа на полный прогон.
+Требования: NVIDIA GPU с ≥ 24 GB VRAM, ~2 часа на полный прогон.
 Артефакты: адаптер - `data/outputs/adapter-<tag>/`, метаданные прогона - `data/outputs/train_meta_<tag>.json`, генерации и метрики - `data/outputs/`.
 
 ## Структура репозитория
